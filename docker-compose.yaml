@@ -1,0 +1,96 @@
+# Escaneo multivista con un UR10e y una Intel RealSense D435 en la muñeca (eye-in-hand).
+# Todo se configura en .env (ver .env.example).
+# Lanzar siempre desde la raíz de la repo.
+#
+#   servicio     contenedor              qué hace
+#   ur_bringup   <STACK_NAME>_ur         driver del UR10e o Gazebo, MoveIt y RViz por VNC
+#   realsense    <STACK_NAME>_rs         driver de la D435 (solo con el robot real)
+#   scan         <STACK_NAME>_scan       paquetes scan_* (src/): mover, capturar y fusionar
+
+x-ros-env: &ros-env
+  ROS_DOMAIN_ID: ${ROS_DOMAIN_ID}
+  RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION}
+  CYCLONEDDS_URI: /cyclonedds_uri.xml
+
+services:
+
+  ur_bringup:
+    image: ${UR_IMG}
+    container_name: ${STACK_NAME}_ur
+    privileged: true
+    network_mode: host
+    runtime: nvidia
+    stdin_open: true
+    tty: true
+    environment:
+      <<: *ros-env
+      VNC_DISPLAY: ${VNC_DISPLAY}
+      VNC_PORT: ${VNC_PORT}
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: all
+      ROBOT_IP: ${UR_ROBOT_IP}
+      USE_SIM: ${UR_USE_SIM}
+      LAUNCH_RVIZ: ${UR_LAUNCH_RVIZ}
+      GZ_HEADLESS: ${UR_GZ_HEADLESS}
+      USE_CAM_FLANGE_SUPPORT: ${UR_USE_CAM_FLANGE_SUPPORT}
+      INCLUDE_DIGILAB: ${UR_INCLUDE_DIGILAB}
+      ROBOT_NAME: ${UR_ROBOT_NAME}
+      CONTROLLERS_FILE: ${UR_CONTROLLERS_FILE}
+      # Aísla este Gazebo de los de otros usuarios del PC (si no, /clock llega de otro Gazebo)
+      IGN_PARTITION: ${STACK_NAME}
+      GZ_PARTITION: ${STACK_NAME}
+    volumes:
+      - /dev:/dev
+      - ./config/cyclonedds_uri.xml:/cyclonedds_uri.xml:ro
+      - ./scripts/ur_command.bash:/command.bash:ro
+      # Paquetes del robot de esta repo, montados encima de los de la imagen.
+      # ur_command.bash los compila (--symlink-install) al arrancar: tras editar un xacro/SRDF/launch,
+      # basta con "docker compose restart ur_bringup".
+      - ./ur_custom/setup_description:/root/ur_ws/src/setup_description
+      - ./ur_custom/setup_moveit_config:/root/ur_ws/src/setup_moveit_config
+      - ./ur_custom/setup_launch:/root/ur_ws/src/setup_launch
+      - ./ur_custom/cam_flange_support:/root/ur_ws/src/cam_flange_support
+    command: ["/command.bash"]
+
+  realsense:
+    image: ${RS_IMG}
+    container_name: ${STACK_NAME}_rs
+    network_mode: host
+    privileged: true
+    tty: true
+    runtime: nvidia
+    volumes:
+      - /dev:/dev
+      - ./config/cyclonedds_uri.xml:/cyclonedds_uri.xml:ro
+      - ./scripts/rs_command.bash:/command.bash:ro
+      - ./config/rs_params.yaml:/rs_params.yaml:ro  # parámetros del driver (resolución, láser, preset, filtros...)
+    device_cgroup_rules:
+      - 'c 81:* rmw'
+      - 'c 189:* rmw'
+    environment:
+      <<: *ros-env
+      NVIDIA_VISIBLE_DEVICES: all
+      CAMERA_SERIAL: ${CAMERA_SERIAL}
+    command: ["/command.bash"]
+
+
+  scan:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile
+    image: ${STACK_NAME}_scan:jazzy
+    container_name: ${STACK_NAME}_scan
+    network_mode: host
+    stdin_open: true
+    tty: true
+    environment:
+      <<: *ros-env
+    volumes:
+      - ./src/:/scan_ws/src/  # se edita desde fuera y el contenedor ve los cambios
+      - ./config/cyclonedds_uri.xml:/cyclonedds_uri.xml:ro
+      # Resultados en el disco del PC (fuera de Git, sobreviven a "docker compose down")
+      - ${DATA_DIR}/clouds:/scan_ws/clouds
+      - ${DATA_DIR}/bags:/scan_ws/bags
+    # Compila al arrancar (ver con "docker logs <STACK_NAME>_scan") y se queda esperando: el escaneo se lanza
+    # con scripts/shell.bash. Si la compilación falla, el contenedor sigue vivo para poder mirar.
+    command: ["bash", "-c", "source /opt/ros/jazzy/setup.bash && cd /scan_ws && colcon build --symlink-install; echo '=== colcon build terminado ==='; exec sleep infinity"]

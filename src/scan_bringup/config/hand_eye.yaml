@@ -1,0 +1,26 @@
+# Calibración hand-eye (eye-in-hand): TF fija tool0 -> camera_link.
+# La lee scan_real.launch.py y la publica con static_transform_publisher (basta con volver a lanzarlo).
+#
+# Calibrada el 03/12/2026 para la D435 del digilab en el soporte cam_flange_support (agujero vertical_hole_5,
+# girada 180° en Z de tool0). Error de validación ~3 mm.
+# Si la cámara se cambia, se mueve o se desmonta, hay que recalibrar (ver README).
+#
+# El child_frame es camera_link (no un frame óptico) porque el driver ya publica camera_link -> *_optical_frame
+# y cada frame solo puede tener un padre. Si la calibración da tool0 -> camera_color_optical_frame, convertirla:
+#   T(tool0->camera_link) = T(tool0->color_optical) · inv(T(camera_link->color_optical))
+# con T(camera_link->color_optical) sacada de: ros2 run tf2_ros tf2_echo camera_link camera_color_optical_frame
+parent_frame: tool0
+child_frame: camera_link
+
+# Metros
+translation:
+  x: -0.011213
+  y: -0.065778
+  z: 0.025581
+
+# Cuaternión (x, y, z, w)
+rotation:
+  x: -0.483571
+  y: 0.48518
+  z: -0.51894
+  w: -0.511333

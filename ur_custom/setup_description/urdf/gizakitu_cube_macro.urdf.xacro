@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="gizakitu_support">
+    <xacro:macro name="gizakitu_cube" params="
+        parent:='stand_aux_corner' 
+        prefix:='' 
+        *origin"
+    >
+
+        <link name="${prefix}gizakitu_cube_screw"/>
+
+        <joint name="${prefix}__to__gizakitu_cube_screw" type="fixed" >
+            <parent link="${parent}" />
+            <child link="${prefix}gizakitu_cube_screw" />
+            <xacro:insert_block name="origin" />
+        </joint>
+
+        <link name="${prefix}gizakitu_cube">
+            <visual>
+                <geometry>
+                    <mesh filename="package://setup_description/meshes/visual/Cubo.dae" scale="0.001 0.001 0.001" />
+                </geometry>
+                <material name="blue">
+                    <color rgba="0.0 0.0 1.0 1.0"/>
+                </material>
+                <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+            </visual>
+            <collision>
+                <geometry>
+                    <mesh filename="package://setup_description/meshes/collision/Cubo.stl" scale="0.001 0.001 0.001" />
+                </geometry>
+                <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+            </collision>
+        </link>
+
+        <joint name="${prefix}gizakitu_cube_screw__to__gizakitu_cube" type="fixed" >
+            <parent link="${prefix}gizakitu_cube_screw" />
+            <child link="${prefix}gizakitu_cube" />
+            <origin xyz="0.09 0.0 0.0" rpy="0.0 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}gizakitu_cube_pre" />
+
+        <joint name="${prefix}gizakitu_cube__to__gizakitu_cube_pre" type="fixed">
+            <parent link="${prefix}gizakitu_cube"/>
+            <child link="${prefix}gizakitu_cube_pre"/>
+            <origin xyz="0.0 0.0 0.45" rpy="1.57079632679 0.0 1.57079632679"/>
+        </joint>
+
+    </xacro:macro>
+</robot>

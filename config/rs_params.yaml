@@ -1,0 +1,24 @@
+# Parámetros del driver de la D435 (realsense2_camera).
+# scripts/rs_command.bash se los pasa a rs_launch.py con config_file:=/rs_params.yaml
+# (el compose monta este archivo en /rs_params.yaml). Tras cambiarlo: docker compose restart realsense
+# Lo de aquí tiene prioridad sobre los argumentos del launch.
+# Para probar un valor sin reiniciar: ros2 param set /camera/camera <parámetro> <valor>
+# Con laser_power y visual_preset, rs_launch.py avisa "Parameter ... is not supported",
+# pero el driver los aplica igual (comprobar con ros2 param get).
+
+# Streams
+enable_color: true
+enable_depth: true
+pointcloud.enable: true      # publica /camera/camera/depth/color/points (camera_depth_optical_frame)
+publish_tf: true             # camera_link → *_optical_frame (tool0 → camera_link la publica scan_real.launch.py)
+
+# Resolución (ancho x alto x fps). 848x480 es la nativa del sensor de profundidad de la D435
+# (menos ruido que 640x480). El color puede ir a otra resolución.
+depth_module.depth_profile: 848x480x15
+rgb_camera.color_profile: 640x480x15
+
+# Calidad de la profundidad
+depth_module.laser_power: 360.0   # máximo (0-360, defecto 150): más textura, menos ruido en superficies lisas
+depth_module.visual_preset: 3     # 3 = High Accuracy: quita puntos dudosos (más huecos); 5 = Medium Density
+temporal_filter.enable: true      # promedia varios fotogramas; vale si el robot está quieto al capturar
+temporal_filter.filter_smooth_alpha: 0.2  # peso del fotograma nuevo (1 = sin filtro, defecto 0.4): más bajo, más promedio

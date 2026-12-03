@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:macro name="aruco" params="
+            parent 
+            id
+            size_m 
+            thickness_m:=0.01
+            prefix:=''
+            *origin
+        ">
+
+        <!-- As of opencv-contrib-python==4.10.0.84
+            (X,Y) corresponds to (right, down), 
+            origin is the center of the aruco, 
+            Z goes inside the aruco (not up) 
+        -->
+
+        <material name="aruco_texture_${id}">
+            <texture filename="package://setup_description/aruco/aruco_${id}.png"/>
+        </material>
+
+        <link name="${prefix}aruco_${id}_link">
+
+            <visual>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <box size="${size_m} ${size_m} ${thickness_m}"/>
+                </geometry>
+                <material name="aruco_texture_${id}"/>
+            </visual>
+
+            <collision>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <box size="${size_m} ${size_m} ${thickness_m}"/>
+                </geometry>
+            </collision>
+
+        </link>
+
+        <joint name="${parent}_to_aruco_${id}_link" type="fixed">
+            <parent link="${parent}"/>
+            <child link="${prefix}aruco_${id}_link"/>
+            <xacro:insert_block name="origin" />
+        </joint>
+
+    </xacro:macro>
+
+</robot>

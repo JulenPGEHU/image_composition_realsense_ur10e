@@ -1,0 +1,46 @@
+# Parámetros de scan_orchestrator
+# Uso: ros2 run scan_orchestrator scan_orchestrator --ros-args --params-file <este archivo>
+scan_orchestrator:
+  ros__parameters:
+    # Movimiento con MoveIt
+    velocity_scaling: 0.1       # fracción (0..1] de la velocidad máxima
+    acceleration_scaling: 0.1   # fracción (0..1] de la aceleración máxima
+    joint_tolerance: 0.01       # rad, por articulación
+    settle_time: 2.0            # s de espera en cada pose antes de capturar (vibración + filtro temporal)
+
+    # Poses de escaneo en articulares (rad), orden UR_JOINTS:
+    # [shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3]
+    # 03/12/2026: 6 vistas del punto (0.22, -0.975, -0.35) m en base_link, en la SUPERFICIE de la
+    # mesa (antes (…, 0.15): medio metro por encima, y la mesa quedaba a 1.15-1.6 m de la cámara,
+    # con 5.4 mm de ruido en el plano). Ahora el eje óptico de profundidad (con la hand-eye
+    # calibrada) apunta al punto a 0.70 m → ruido esperado ~4 veces menor (error estéreo ∝ z²).
+    # Mismo abanico desde el lado del robot (azimut 0° = hacia la base, inclinación respecto a la
+    # vertical del punto) y cámara por encima de la brida (+2 a +3.4 cm sobre tool0; giro de la
+    # imagen 0-30° según la pose). Calculadas con /compute_ik de MoveIt (con colisiones) partiendo de
+    # las anteriores y comprobadas con /check_state_validity (las 6 válidas: mesa, pared y robot).
+    # Ojo: la pieza no está en el modelo de colisión. wrist_1 en pose_2 = -4.58 rad (dentro de ±2π).
+    scan_pose_names: [pose_1, pose_2, pose_3, pose_4, pose_5, pose_6]
+    pose_1: [-1.7614, -1.2934, 2.5826, -3.4913, -1.3260, -0.3424]   # centro, incl. 35°
+    pose_2: [-2.0289, -0.5645, 2.7707, -4.5835, -1.0277, -0.7184]   # centro, incl. 50° (cerca de la base)
+    pose_3: [-2.2927, -1.1242, 2.5042, -3.1127, -0.7514, -0.8697]   # -x, azimut 30°, incl. 45°
+    pose_4: [-2.1286, -1.0392, 1.8097, -2.1725, -0.9316, -1.6212]   # -x, azimut 60°, incl. 35°
+    pose_5: [-0.9848, -1.0002, 1.8254, -2.5137, -2.2446, 1.3632]    # +x, azimut 60°, incl. 35°
+    pose_6: [-1.0579, -0.9607, 2.4245, -3.6929, -2.1529, 0.6011]    # +x, azimut 30°, incl. 45°
+    # Poses anteriores (02/12/2026): punto (0.22, -0.975, 0.15), tool0 sobre una esfera de 0.90 m,
+    # wrist_3 girado 180° para que la cámara quede encima de la brida. Para volver a ellas,
+    # sustituir las pose_N de arriba.
+    # pose_1: [-1.78, -2.01, 1.69, -1.81, -1.33, -0.2116]   # centro, incl. 35°
+    # pose_2: [-2.25, -2.52, 2.17, -1.86, -0.92, -0.6816]   # centro, incl. 50°
+    # pose_3: [-2.45, -1.88, 1.69, -1.32, -0.79, -0.8816]   # -x, azimut 30°, incl. 45°
+    # pose_4: [-2.17, -1.20, 0.73, -0.90, -0.99, -0.6016]   # -x, azimut 60°, incl. 35°
+    # pose_5: [-0.93, -1.23, 0.85, -1.26, -2.18, 0.6384]    # +x, azimut 60°, incl. 35°
+    # pose_6: [-0.93, -1.87, 1.80, -2.03, -2.18, 0.6384]    # +x, azimut 30°, incl. 45°
+    # Poses tomadas en la consola del UR (02/12/2026, grados → rad), guardadas para más adelante.
+    # pose_2 y pose_3 con Wrist 3 +20° (44.04 → 64.04) para no entrar en la caja de 3 cm de la cámara.
+    # Las 6 válidas con /check_state_validity. Para usarlas, sustituir las pose_N de arriba.
+    # pose_1: [-1.4043, -1.4029, 2.0682, 3.5819, -1.8129, 0.1796]   # (86198)
+    # pose_2: [-0.8772, -0.7550, 1.6165, 3.5704, -2.7028, 1.1177]   # (86199)
+    # pose_3: [-0.8243, -0.5842, 1.6069, 3.5711, -2.7028, 1.1179]   # (86200)
+    # pose_4: [-2.5011, -1.0934, 2.2263, 3.9043, -0.4117, -1.7036]  # (86201)
+    # pose_5: [-2.5244, -1.3025, 1.9635, 4.0546, -0.7444, -1.6155]  # (86202)
+    # pose_6: [-1.2804, -0.9851, 2.6173, 2.2811, -1.8153, 0.1796]   # (86197)

@@ -1,0 +1,210 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="gizakitu_support">
+    <xacro:macro name="gizakitu_support" params="
+        parent:='stand_aux_corner' 
+        prefix:='' 
+        include_tubes:='true'
+        use_vision:='false'
+        *origin"
+    >
+
+        <link name="${prefix}gizakitu_support">
+            <visual>
+                <geometry>
+                    <mesh filename="package://setup_description/meshes/visual/SoporteTubos.dae" scale="0.001 0.001 0.001" />
+                </geometry>
+                <material name="blue">
+                    <color rgba="0.0 0.0 1.0 1.0"/>
+                </material>
+                <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+            </visual>
+            <collision>
+                <geometry>
+                    <mesh filename="package://setup_description/meshes/collision/SoporteTubos.stl" scale="0.001 0.001 0.001" />
+                </geometry>
+                <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+            </collision>
+        </link>
+
+        <!-- If use_vision, parent is supposed to be aruco_<ID>_link -->
+        <xacro:if value="${use_vision}">
+            <joint name="${prefix}_to_support_screw_closest_red" type="fixed" >
+                <parent link="${parent}" />
+                <child link="${prefix}gizakitu_support" />
+                <xacro:insert_block name="origin" />
+            </joint>
+        </xacro:if>
+        <!-- If not use_vision (default), parent is supposed to be stand_aux_corner (default) -->
+        <xacro:unless value="${use_vision}">
+            <link name="${prefix}support_screw_closest_to_red"/>
+            <joint name="${prefix}support_screw_closest_to_red__to__gizakitu_support" type="fixed" >
+                <parent link="${prefix}support_screw_closest_to_red" />
+                <child link="${prefix}gizakitu_support" />
+                <origin xyz="0.07 0.0 0.075" rpy="0.0 0.0 0.0" />
+            </joint>
+
+            <joint name="${prefix}_to_support_screw_closest_red" type="fixed" >
+                <parent link="${parent}" />
+                <child link="${prefix}support_screw_closest_to_red" />
+                <xacro:insert_block name="origin" />
+            </joint>
+        </xacro:unless>
+
+        <!-- Tubes holes -->
+        <link name="${prefix}tube_hole_3"/>
+        <joint name="${prefix}gizakitu_support__to__tube_hole_3" type="fixed" >
+            <parent link="${prefix}gizakitu_support" />
+            <child link="${prefix}tube_hole_3" />
+            <origin xyz="-0.1175 0.0 0.0" rpy="0.0 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}tube_hole_2"/>
+        <joint name="${prefix}gizakitu_support__to__tube_hole_2" type="fixed" >
+            <parent link="${prefix}gizakitu_support" />
+            <child link="${prefix}tube_hole_2" />
+            <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}tube_hole_1"/>
+        <joint name="${prefix}gizakitu_support__to__tube_hole_1" type="fixed" >
+            <parent link="${prefix}gizakitu_support" />
+            <child link="${prefix}tube_hole_1" />
+            <origin xyz="0.1175 0.0 0.0" rpy="0.0 0.0 0.0" />
+        </joint>
+
+        <!-- Pre-pick frames -->
+        <xacro:property name="lateral_pre_pick_offset_y_m" value="0.15"/>
+        <xacro:property name="lateral_pre_pick_offset_z_m" value="0.035"/>
+
+        <link name="${prefix}tube_1_pre_pick" />
+        <joint name="${prefix}tube_1__to__tube_1_pre_pick" type="fixed" >
+            <parent link="${prefix}tube_hole_1" />
+            <child link="${prefix}tube_1_pre_pick" />
+            <origin xyz="0.0 ${lateral_pre_pick_offset_y_m} ${lateral_pre_pick_offset_z_m}" rpy="1.570796 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}tube_2_pre_pick" />
+        <joint name="${prefix}tube_2__to__tube_2_pre_pick" type="fixed" >
+            <parent link="${prefix}tube_hole_2" />
+            <child link="${prefix}tube_2_pre_pick" />
+            <origin xyz="0.0 ${lateral_pre_pick_offset_y_m} ${lateral_pre_pick_offset_z_m}" rpy="1.570796 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}tube_3_pre_pick" />
+        <joint name="${prefix}tube_3__to__tube_3_pre_pick" type="fixed" >
+            <parent link="${prefix}tube_hole_3" />
+            <child link="${prefix}tube_3_pre_pick" />
+            <origin xyz="0.0 ${lateral_pre_pick_offset_y_m} ${lateral_pre_pick_offset_z_m}" rpy="1.570796 0.0 0.0" />
+        </joint>
+
+        <!-- Pre-place frames -->
+        <xacro:property name="pre_place_offset_z_m" value="0.2"/>
+
+        <link name="${prefix}tube_1_pre_place" />
+        <joint name="${prefix}tube_1__to__tube_1_pre_place" type="fixed" >
+            <parent link="${prefix}tube_hole_1" />
+            <child link="${prefix}tube_1_pre_place" />
+            <origin xyz="0.0 0.0 ${pre_place_offset_z_m}" rpy="1.570796 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}tube_2_pre_place" />
+        <joint name="${prefix}tube_2__to__tube_2_pre_place" type="fixed" >
+            <parent link="${prefix}tube_hole_2" />
+            <child link="${prefix}tube_2_pre_place" />
+            <origin xyz="0.0 0.0 ${pre_place_offset_z_m}" rpy="1.570796 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}tube_3_pre_place" />
+        <joint name="${prefix}tube_3__to__tube_3_pre_place" type="fixed" >
+            <parent link="${prefix}tube_hole_3" />
+            <child link="${prefix}tube_3_pre_place" />
+            <origin xyz="0.0 0.0 ${pre_place_offset_z_m}" rpy="1.570796 0.0 0.0" />
+        </joint>
+
+        <!-- RGB tubes (just for visualization, no collision mesh) -->
+        <xacro:if value="${include_tubes}" >
+
+            <!-- Tubes geometry -->
+            <xacro:property name="tube_diameter_m" value="0.01"/>
+            <xacro:property name="tube_length_m" value="0.1"/>
+            <xacro:property name="tube_offset_z_m" value="0.03"/>
+
+            <!-- Red tube (dummy collision to avoid moveit warnings) -->
+            <link name="${prefix}tube_1" >
+                <visual>
+                    <origin xyz="0 0 ${tube_offset_z_m}" rpy="0 0 0" />
+                    <geometry>
+                        <cylinder radius="${tube_diameter_m}" length="${tube_length_m}"/>
+                    </geometry>
+                    <material name="red">
+                        <color rgba="1.0 0.0 0.0 1.0" />
+                    </material>
+                </visual>
+                <collision>
+                    <origin xyz="0 0 0" rpy="0 0 0"/>
+                    <geometry>
+                    <sphere radius="0.0001"/>
+                    </geometry>
+                </collision>
+            </link>
+
+            <joint name="${prefix}tube_hole_1__to__red_tube" type="fixed" >
+                <parent link="${prefix}tube_hole_1" />
+                <child link="${prefix}tube_1" />
+                <origin xyz="0.0 0.0 0.04" rpy="3.141592654 0.0 0.0" />
+            </joint>
+
+            <!-- Green tube (dummy collision to avoid moveit warnings) -->
+            <link name="${prefix}tube_2" >
+                <visual>
+                    <origin xyz="0 0 ${tube_offset_z_m}" rpy="0 0 0" />
+                    <geometry>
+                        <cylinder radius="${tube_diameter_m}" length="${tube_length_m}"/>
+                    </geometry>
+                    <material name="green">
+                        <color rgba="0.0 1.0 0.0 1.0" />
+                    </material>
+                </visual>
+                <collision>
+                    <origin xyz="0 0 0" rpy="0 0 0"/>
+                    <geometry>
+                    <sphere radius="0.0001"/>
+                    </geometry>
+                </collision>
+            </link>
+
+            <joint name="${prefix}tube_hole_2__to__green_tube" type="fixed" >
+                <parent link="${prefix}tube_hole_2" />
+                <child link="${prefix}tube_2" />
+                <origin xyz="0.0 0.0 0.04" rpy="3.141592654 0.0 0.0" />
+            </joint>
+
+            <!-- Blue tube (dummy collision to avoid moveit warnings) -->
+            <link name="${prefix}tube_3" >
+                <visual>
+                    <origin xyz="0 0 ${tube_offset_z_m}" rpy="0 0 0" />
+                    <geometry>
+                        <cylinder radius="${tube_diameter_m}" length="${tube_length_m}"/>
+                    </geometry>
+                    <material name="blue">
+                        <color rgba="0.0 0.0 1.0 1.0" />
+                    </material>
+                </visual>
+                <collision>
+                    <origin xyz="0 0 0" rpy="0 0 0"/>
+                    <geometry>
+                    <sphere radius="0.0001"/>
+                    </geometry>
+                </collision>
+            </link>
+
+            <joint name="${prefix}tube_hole_3__to__blue_tube" type="fixed" >
+                <parent link="${prefix}tube_hole_3" />
+                <child link="${prefix}tube_3" />
+                <origin xyz="0.0 0.0 0.04" rpy="3.141592654 0.0 0.0" />
+            </joint>
+
+        </xacro:if>
+
+    </xacro:macro>
+</robot>

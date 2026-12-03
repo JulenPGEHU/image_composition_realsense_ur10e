@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:macro name="charuco_board" params="
+            parent 
+            width_m 
+            height_m  
+            board_border_m 
+            prefix:=''
+            thickness_m:=0.01
+            *origin
+        ">
+
+        <material name="charuco_texture">
+            <texture filename="package://setup_description/aruco/charuco.png"/>
+        </material>
+
+        <link name="${prefix}charuco_board_link">
+
+            <visual>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <box size="${width_m} ${height_m} ${thickness_m}"/>
+                </geometry>
+                <material name="charuco_texture"/>
+            </visual>
+
+            <collision>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <box size="${width_m} ${height_m} ${thickness_m}"/>
+                </geometry>
+            </collision>
+
+        </link>
+
+        <joint name="${parent}_to_charuco_board_link" type="fixed">
+            <parent link="${parent}"/>
+            <child link="${prefix}charuco_board_link"/>
+            <xacro:insert_block name="origin" />
+        </joint>
+
+        <!-- As of opencv-contrib-python==4.10.0.84
+            (X,Y) corresponds to (columns, rows), 
+            origin is top-left corner of the charuco, 
+            Z goes inside the charuco (not up) 
+        -->
+        <link name="${prefix}charuco_opencv_origin"/>
+
+        <joint name="${prefix}_charuco_board_link_to_opencv_origin" type="fixed" >
+            <parent link="${prefix}charuco_board_link"/>
+            <child link="${prefix}charuco_opencv_origin"/>
+            <origin
+                xyz="${-width_m/2 + board_border_m} ${height_m/2 - board_border_m} 0"
+                rpy="3.1415926535 0.0 0.0"
+            />
+        </joint>
+
+    </xacro:macro>
+
+</robot>

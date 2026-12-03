@@ -1,0 +1,322 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+
+  <xacro:arg name="name" default="ur"/>
+  <xacro:arg name="use_sim" default="false"/>
+  <xacro:arg name="include_digilab" default="false"/>
+
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+  
+  <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_140_macro.urdf.xacro" />
+  <xacro:include filename="$(find robotiq_description)/urdf/ur_to_robotiq_adapter.urdf.xacro" />
+  
+  <xacro:arg name="ur_type" default="ur10e"/>
+  
+  <!-- parameters -->
+  <xacro:arg name="tf_prefix" default="" />
+  <xacro:arg name="joint_limit_params" default="$(find setup_description)/config/$(arg ur_type)/joint_limits.yaml"/>
+  <xacro:arg name="kinematics_params" default="$(find setup_description)/config/$(arg ur_type)/default_kinematics.yaml"/>
+  <xacro:arg name="physical_params" default="$(find setup_description)/config/$(arg ur_type)/physical_parameters.yaml"/>
+  <xacro:arg name="visual_params" default="$(find setup_description)/config/$(arg ur_type)/visual_parameters.yaml"/>
+  <xacro:arg name="transmission_hw_interface" default=""/>
+  <xacro:arg name="safety_limits" default="false"/>
+  <xacro:arg name="safety_pos_margin" default="0.15"/>
+  <xacro:arg name="safety_k_position" default="20"/>
+  <xacro:arg name="robot_ip" default="172.16.7.75"/>
+  <xacro:arg name="use_tool_communication" default="true"/>
+  <xacro:arg name="use_fake_hardware" default="false"/>
+  <xacro:arg name="gripper_com_port" default="/tmp/ttyUR"/>
+  <xacro:arg name="script_filename" default=""/>
+  <xacro:arg name="output_recipe_filename" default=""/>
+  <xacro:arg name="input_recipe_filename" default=""/>
+  <xacro:arg name="initial_positions_package" default="setup_description" />
+  <xacro:arg name="initial_positions_file" default="config/initial_positions_simulation.yaml" />
+  <xacro:arg name="tool_voltage" default="24"/>
+  <xacro:arg name="tool_baudrate" default="115200"/>
+  <xacro:arg name="tool_parity" default="0" />
+  <xacro:arg name="tool_stop_bits" default="1" />
+  <xacro:arg name="tool_rx_idle_chars" default="1.5"/>
+  <xacro:arg name="tool_tx_idle_chars" default="3.5" />
+  <xacro:arg name="controllers_file" default="config/ur_controllers.yaml"/>
+  <xacro:arg name="use_cam_flange_support" default="false"/>
+  <xacro:arg name="include_realsense_camera" default="false"/>
+  <!-- Pose of the camera "bottom screw" frame w.r.t. its parent (TODO: fill with calibration result) -->
+  <xacro:arg name="realsense_parent" default="world"/>
+  <xacro:arg name="realsense_xyz" default="0 0 1"/>
+  <xacro:arg name="realsense_rpy" default="0 0 0"/>
+  <!-- Safety margin [m] added on each side of the camera collision box -->
+  <xacro:arg name="realsense_collision_margin" default="0.03"/>
+  <!-- Second (wall/fence) Realsense D455: frames realsense_camera_wall_* -->
+  <xacro:arg name="include_realsense_wall" default="false"/>
+  <xacro:arg name="realsense_wall_parent" default="world"/>
+  <xacro:arg name="realsense_wall_xyz" default="0 0 1"/>
+  <xacro:arg name="realsense_wall_rpy" default="0 0 0"/>
+
+  <!-- Gazebo Ignition plugin -->
+  <xacro:property name="comparable_use_sim" value="$(arg use_sim)" />
+  <xacro:if value="${comparable_use_sim}">
+    <xacro:include filename="$(find setup_description)/gazebo/ur_robotiq.ignition_macro.xacro" />
+    <xacro:ur_robotiq_ignition_macro 
+      runtime_config_package="setup_description"
+      path_to_yaml="$(arg controllers_file)"
+      namespace="/"
+      prefix="$(arg tf_prefix)"
+    />
+  </xacro:if>
+
+  <!-- create link fixed to the "world" -->
+  <link name="world" />
+
+  <!-- Digilab -->
+  <xacro:property name="comparable_include_digilab" value="$(arg include_digilab)" />
+  
+  <xacro:if value="${comparable_include_digilab}">
+    <xacro:include filename="$(find setup_description)/urdf/digilab_macro.urdf.xacro" />
+    <xacro:digilab parent="world" prefix="">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:digilab>
+    <xacro:property name="ur_parent" value="stand_mounting" />
+  </xacro:if>
+
+  <xacro:unless value="${comparable_include_digilab}">
+    <xacro:property name="ur_parent" value="world" />
+  </xacro:unless>
+  
+  <!-- arm (initial_positions are only effective in simulation) -->
+  <xacro:property name="initial_positions_file" value="$(arg initial_positions_file)" />
+  <xacro:property name="initial_positions_package" value="$(arg initial_positions_package)" />
+  <xacro:property name="initial_positions_fullPath" value="$(find ${initial_positions_package})/${initial_positions_file}" />
+  <xacro:ur_robot
+      name="$(arg name)"
+      ur_type="$(arg ur_type)"
+      tf_prefix="$(arg tf_prefix)"
+      parent="${ur_parent}"
+      joint_limits_parameters_file="$(arg joint_limit_params)"
+      kinematics_parameters_file="$(arg kinematics_params)"
+      physical_parameters_file="$(arg physical_params)"
+      visual_parameters_file="$(arg visual_params)"
+      safety_limits="$(arg safety_limits)"
+      safety_pos_margin="$(arg safety_pos_margin)"
+      safety_k_position="$(arg safety_k_position)"
+      sim_ignition="$(arg use_sim)"
+      initial_positions="${xacro.load_yaml(initial_positions_fullPath)}"
+      use_tool_communication="$(arg use_tool_communication)"
+      robot_ip="$(arg robot_ip)"
+      script_filename="$(arg script_filename)"
+      output_recipe_filename="$(arg output_recipe_filename)"
+      input_recipe_filename="$(arg input_recipe_filename)"
+      tool_voltage="$(arg tool_voltage)"
+      tool_baud_rate="$(arg tool_baudrate)"
+      tool_parity="$(arg tool_parity)"
+      tool_stop_bits="$(arg tool_stop_bits)"
+      tool_rx_idle_chars="$(arg tool_rx_idle_chars)"
+      tool_tx_idle_chars="$(arg tool_tx_idle_chars)"
+    >
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </xacro:ur_robot>
+
+  <!-- Camera flange support -->
+  <xacro:property name="comparable_use_cam_flange_support" value="$(arg use_cam_flange_support)" />
+
+  <xacro:if value="${comparable_use_cam_flange_support}">
+    <xacro:property name="ur_to_robotiq_adapter_parent" value="cam_flange_ring_mounting" />
+    <xacro:include filename="$(find cam_flange_support)/urdf/cam_flange_support_macro.urdf.xacro" />
+    <!-- (Julen) El soporte va SIN su D435 (include_d435='false') y la cámara se añade aquí debajo: si la mete el
+         macro, _d435.urdf.xacro se incluye dos veces (aquí abajo también) y el URDF no carga:
+         "material 'aluminum' is not unique". -->
+    <!-- (Julen, 02/12/2026) En el robot real el soporte está girado 180° alrededor de Z de tool0
+         (cámara al otro lado de la brida). Mismo giro en src/scan_bringup/config/hand_eye.yaml. -->
+    <xacro:cam_flange_support parent="tool0" include_d435="false">
+      <origin xyz="0 0 0" rpy="0 0 ${pi}" />
+    </xacro:cam_flange_support>
+  </xacro:if>
+
+  <xacro:unless value="${comparable_use_cam_flange_support}">
+    <xacro:property name="ur_to_robotiq_adapter_parent" value="tool0" />
+  </xacro:unless>
+
+  <xacro:ur_to_robotiq prefix="" parent="${ur_to_robotiq_adapter_parent}" child="adapter_to_gripper"/>
+
+  <!-- Robotiq 2F-140 Gripper connected to adapter -->
+  <xacro:robotiq_gripper 
+    name="RobotiqGripperHardwareInterface" 
+    prefix="" 
+    parent="adapter_to_gripper"
+    sim_ignition="$(arg use_sim)"
+    use_fake_hardware="$(arg use_fake_hardware)"
+    com_port="$(arg gripper_com_port)">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:robotiq_gripper>
+
+  <xacro:include filename="$(find realsense2_description)/urdf/_d435.urdf.xacro" />
+
+  <!-- (Julen) D435 en el soporte de la muñeca (frames cam_flange_d435_*; nube en cam_flange_d435_depth_optical_frame).
+       Misma pose que pone el macro cam_flange_support (lado del anillo, camera_on_ring_side='true').
+       Nominal: sustituir por el resultado de la calibración mano-ojo cuando lo haya. -->
+  <xacro:if value="${comparable_use_cam_flange_support}">
+    <xacro:sensor_d435 parent="vertical_hole_5" name="cam_flange_d435" use_nominal_extrinsics="true">
+      <origin xyz="0.0 -0.015 -0.0125" rpy="0.0 0.0 -1.5707963"/>
+    </xacro:sensor_d435>
+
+    <!-- Caja de colisión con margen alrededor de la cámara (como la de realsense_camera_table) -->
+    <xacro:property name="wrist_rs_margin" value="$(arg realsense_collision_margin)" />
+    <link name="cam_flange_d435_safety_box">
+      <collision>
+        <origin xyz="0 -0.0175 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="${0.02505 + 2*wrist_rs_margin} ${0.090 + 2*wrist_rs_margin} ${0.025 + 2*wrist_rs_margin}"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="cam_flange_d435_safety_box_joint" type="fixed">
+      <parent link="cam_flange_d435_link"/>
+      <child link="cam_flange_d435_safety_box"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+  <!-- Realsense D435 (frames: realsense_camera_table_*; RGB optical frame: realsense_camera_table_color_optical_frame) -->
+  <xacro:property name="comparable_include_realsense_camera" value="$(arg include_realsense_camera)" />
+
+  <xacro:if value="${comparable_include_realsense_camera}">
+    <xacro:sensor_d435 parent="$(arg realsense_parent)" name="realsense_camera_table" use_nominal_extrinsics="true">
+      <origin xyz="$(arg realsense_xyz)" rpy="$(arg realsense_rpy)"/>
+    </xacro:sensor_d435>
+
+    <!-- Padded collision box around the camera body, so MoveIt plans with a safety margin.
+         Body dimensions and offset as in _d435.urdf.xacro (box 0.02505 x 0.090 x 0.025, centered -0.0175 in y) -->
+    <xacro:property name="rs_margin" value="$(arg realsense_collision_margin)" />
+    <link name="realsense_camera_table_safety_box">
+      <collision>
+        <origin xyz="0 -0.0175 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="${0.02505 + 2*rs_margin} ${0.090 + 2*rs_margin} ${0.025 + 2*rs_margin}"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="realsense_camera_table_safety_box_joint" type="fixed">
+      <parent link="realsense_camera_table_link"/>
+      <child link="realsense_camera_table_safety_box"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+  <!-- Realsense D455 on the wall/fence (frames: realsense_camera_wall_*) -->
+  <xacro:property name="comparable_include_realsense_wall" value="$(arg include_realsense_wall)" />
+  <xacro:if value="${comparable_include_realsense_wall}">
+    <xacro:include filename="$(find realsense2_description)/urdf/_d455.urdf.xacro" />
+    <xacro:sensor_d455 parent="$(arg realsense_wall_parent)" name="realsense_camera_wall" use_nominal_extrinsics="true">
+      <origin xyz="$(arg realsense_wall_xyz)" rpy="$(arg realsense_wall_rpy)"/>
+    </xacro:sensor_d455>
+
+    <!-- Padded collision box (D455 body 0.026 x 0.124 x 0.029, centered -0.0475 in y) -->
+    <xacro:property name="rsw_margin" value="$(arg realsense_collision_margin)" />
+    <link name="realsense_camera_wall_safety_box">
+      <collision>
+        <origin xyz="0 -0.0475 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="${0.026 + 2*rsw_margin} ${0.124 + 2*rsw_margin} ${0.029 + 2*rsw_margin}"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="realsense_camera_wall_safety_box_joint" type="fixed">
+      <parent link="realsense_camera_wall_link"/>
+      <child link="realsense_camera_wall_safety_box"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+  <!-- (Julen) Paredes virtuales de seguridad: no existen en el laboratorio, solo para que MoveIt no planifique
+       por ahí. Medidas en base_link; el suelo está a -0.751 m (altura del stand, stand_to_mounting).
+       Visual semitransparente; la colisión es la misma caja. -->
+  <xacro:macro name="virtual_wall" params="name parent length height thickness *origin">
+    <link name="${name}">
+      <visual>
+        <geometry><box size="${thickness} ${length} ${height}"/></geometry>
+        <material name="virtual_wall_red"><color rgba="1.0 0.2 0.2 0.25"/></material>
+      </visual>
+      <collision>
+        <geometry><box size="${thickness} ${length} ${height}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${parent}_to_${name}" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:property name="floor_z_in_base_link" value="-0.751"/>
+  <xacro:property name="vwall_thickness" value="0.10"/>
+  <xacro:property name="vwall_height" value="3.0"/>
+
+  <!-- Pared trasera: cara a 0.65 m en -X de base_link (el centro de la caja, medio grosor más atrás) -->
+  <xacro:virtual_wall name="virtual_wall_back" parent="base_link" length="3.0" height="${vwall_height}" thickness="${vwall_thickness}">
+    <origin xyz="${-0.65 - vwall_thickness/2} 0 ${floor_z_in_base_link + vwall_height/2}" rpy="0 0 0"/>
+  </xacro:virtual_wall>
+
+  <!-- (Julen) Mesa de trabajo: tablero + 4 patas. El frame <name> está en la esquina de la superficie más cercana
+       a la pared y al robot (x mínima, y máxima); el tablero se extiende hacia +X (size_x) y -Y (size_y). -->
+  <xacro:macro name="work_table" params="name parent size_x size_y top_height top_thickness leg_side *origin">
+    <link name="${name}"/>
+    <joint name="${parent}_to_${name}" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+    <link name="${name}_top">
+      <visual>
+        <geometry><box size="${size_x} ${size_y} ${top_thickness}"/></geometry>
+        <material name="work_table_wood"><color rgba="0.65 0.5 0.35 1.0"/></material>
+      </visual>
+      <collision>
+        <geometry><box size="${size_x} ${size_y} ${top_thickness}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_to_top" type="fixed">
+      <parent link="${name}"/>
+      <child link="${name}_top"/>
+      <origin xyz="${size_x/2} ${-size_y/2} ${-top_thickness/2}" rpy="0 0 0"/>
+    </joint>
+
+    <xacro:property name="leg_h" value="${top_height - top_thickness}"/>
+    <xacro:macro name="work_table_leg" params="id x y">
+      <link name="${name}_leg_${id}">
+        <visual>
+          <geometry><box size="${leg_side} ${leg_side} ${leg_h}"/></geometry>
+          <material name="work_table_leg_grey"><color rgba="0.3 0.3 0.3 1.0"/></material>
+        </visual>
+        <collision>
+          <geometry><box size="${leg_side} ${leg_side} ${leg_h}"/></geometry>
+        </collision>
+      </link>
+      <joint name="${name}_to_leg_${id}" type="fixed">
+        <parent link="${name}"/>
+        <child link="${name}_leg_${id}"/>
+        <origin xyz="${x} ${y} ${-top_thickness - leg_h/2}" rpy="0 0 0"/>
+      </joint>
+    </xacro:macro>
+    <xacro:work_table_leg id="1" x="${leg_side/2}"          y="${-leg_side/2}"/>
+    <xacro:work_table_leg id="2" x="${size_x - leg_side/2}" y="${-leg_side/2}"/>
+    <xacro:work_table_leg id="3" x="${leg_side/2}"          y="${-size_y + leg_side/2}"/>
+    <xacro:work_table_leg id="4" x="${size_x - leg_side/2}" y="${-size_y + leg_side/2}"/>
+  </xacro:macro>
+
+  <!-- Mesa: superficie a 0.40 m del suelo; de x = -0.45 (0.2 m de la pared) a +1.55; de y = -0.25 a -1.70 -->
+  <xacro:property name="work_table_top_height" value="0.40"/>
+  <xacro:work_table name="work_table" parent="base_link" size_x="2.0" size_y="1.45"
+                    top_height="${work_table_top_height}" top_thickness="0.04" leg_side="0.05">
+    <origin xyz="-0.45 -0.25 ${floor_z_in_base_link + work_table_top_height}" rpy="0 0 0"/>
+  </xacro:work_table>
+
+  <!-- Virtual link for end effector at the fingertips -->
+  <link name="ee_link"/>
+
+  <joint name="ee_joint" type="fixed">
+    <parent link="tool0"/>
+    <child link="ee_link"/>
+    <origin xyz="0 0 0.22" rpy="0 0 0"/>
+  </joint>
+
+</robot>

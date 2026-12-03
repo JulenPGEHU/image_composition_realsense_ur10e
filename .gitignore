@@ -1,0 +1,6 @@
+# Configuración de cada usuario (se genera con setup.bash a partir de .env.example)
+.env
+build/
+install/
+log/
+__pycache__/

@@ -1,0 +1,200 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="digilab">
+    <xacro:macro name="digilab" params="
+        parent='world' 
+        prefix:=''
+        *origin"
+    >
+
+        <xacro:include filename="$(find setup_description)/urdf/charuco_macro.urdf.xacro" />
+        <xacro:include filename="$(find setup_description)/urdf/aruco_macro.urdf.xacro" />
+
+        <!-- Robot stand -->
+        <link name="${prefix}stand">
+            <inertial>
+                <mass value="4" />
+                <inertia ixx="0.4" ixy="0.0" ixz="0.0" iyy="0.4" iyz="0.0" izz="0.2"/>
+            </inertial>
+            <visual>
+                <geometry>
+                    <mesh filename="package://setup_description/meshes/visual/Robot_Stand.dae" />
+                </geometry>
+                <material name="grey">
+                    <color rgba="0.5 0.5 0.5 1.0"/>
+                </material>
+                <origin xyz="0.40 -0.03 0" rpy="0 0 ${pi}" />
+            </visual>
+            <collision>
+                <geometry>
+                    <mesh filename="package://setup_description/meshes/collision/Robot_Stand.stl" />
+                </geometry>
+                <origin xyz="0.40 -0.03 0" rpy="0 0 ${pi}" />
+            </collision>
+        </link>
+
+        <joint name="${prefix}${parent}_to_stand" type="fixed">
+            <xacro:insert_block name="origin" />
+            <parent link="${parent}" />
+            <child link="${prefix}stand" />
+        </joint>
+
+        <link name="${prefix}stand_mounting"/>
+
+        <joint name="${prefix}stand_to_mounting" type="fixed">
+            <parent link="${prefix}stand" />
+            <child link="${prefix}stand_mounting" />
+            <origin xyz="0.0 0.0 0.751" rpy="0.0 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}stand_aux_corner" />
+
+        <!-- ChArUCo Board on stand table -->
+        <xacro:charuco_board parent="${prefix}stand_aux_corner" width_m="0.42" height_m="0.594" board_border_m="0.0055" >
+            <origin xyz="0.385 0.284 0.01" rpy="0.0 0.0 -1.5707963268"/>
+        </xacro:charuco_board>
+
+        <!-- ArUCo main tubes supports -->
+        <xacro:aruco parent="${prefix}aux_table" size_m="0.0637" id="28">
+            <origin xyz="0.3515 -0.1120 0.365" rpy="-1.5707963268 0.0 -1.5707963268" />
+        </xacro:aruco>
+
+        <!-- ArUCo auxiliary tubes supports -->
+        <xacro:aruco parent="${prefix}aux_table" size_m="0.0637" id="25">
+            <origin xyz="-0.2185 0.2329 0.365" rpy="1.5707963268 0.0 -3.1415926536" />
+        </xacro:aruco>
+
+        <link name="${prefix}show_tube"/>
+        <joint name="${prefix}stand_aux_corner__to__show_tube" type="fixed">
+            <parent link="${prefix}stand_aux_corner"/>
+            <child link="${prefix}show_tube"/>
+            <origin xyz="-0.2 0.5 0.8" rpy="1.57079632679 0.0 -1.57079632679"/>
+        </joint>
+
+        <joint name="${prefix}stand_mounting_to_stand_aux_corner" type="fixed" >
+            <parent link="${prefix}stand_mounting" />
+            <child link="${prefix}stand_aux_corner" />
+            <origin xyz="0.4 0.71 -0.02 " rpy="0.0 0.0 3.141592654" />
+        </joint>
+
+        <link name="${prefix}wall">
+            <inertial>
+                <mass value="0.0001" />
+                <inertia ixx="0.0001" ixy="0.0001" ixz="0.0001" iyy="0.0001" iyz="0.0001" izz="0.0001"/>
+            </inertial>
+            <visual>
+                <geometry>
+                    <box size="3.0 0.1 3.0" />
+                </geometry>
+                <material name="grey">
+                    <color rgba="0.5 0.5 0.5 1.0"/>
+                </material>
+                <origin xyz="0.0 0.0 0.0" rpy="0 0 0" />
+            </visual>
+            <collision>
+                <geometry>
+                    <box size="3.0 0.1 3.0" />
+                </geometry>
+                <origin xyz="0.0 0.0 0.0" />
+            </collision>
+        </link>
+
+        <joint name="${prefix}stand_aux_corner__to__wall" type="fixed">
+            <parent link="${prefix}stand_aux_corner" />
+            <child link="${prefix}wall" />
+            <origin xyz="0.4 -0.93 0.751" rpy="0.0 0.0 0.0" />
+        </joint>
+
+
+        <!-- Auxiliary table and L aluminum profile -->
+        <xacro:property name="extra_thickness_collision_coefficient" value="1.1" />
+        <xacro:property name="aux_table_side_x_m" value="0.8" />
+        <xacro:property name="aux_table_side_y_m" value="0.6" />
+        <xacro:property name="aux_table_side_z_m" value="0.63" />
+
+        <link name="${prefix}aux_table_corner"/>
+
+        <joint name="${prefix}stand_to_aux_table" type="fixed" >
+            <parent link="${prefix}stand"/>
+            <child link="${prefix}aux_table_corner"/>
+            <origin xyz="0.644 0.10 0.0" rpy="0.0 0.0 0.0" />
+        </joint>
+
+        <link name="${prefix}aux_table_corner_top_right"/>
+
+        <joint name="${prefix}aux_table_corner__to__aux_table_corner_top_right" type="fixed">
+            <parent link="${prefix}aux_table_corner"/>
+            <child link="${prefix}aux_table_corner_top_right"/>
+            <origin xyz="${aux_table_side_x_m} 0.0 ${aux_table_side_z_m}" rpy="0.0 0.0 1.570796"/>
+        </joint>
+
+        <link name="${prefix}aux_table_corner_top_left"/>
+
+        <joint name="${prefix}aux_table_corner__to__aux_table_corner_top_left" type="fixed">
+            <parent link="${prefix}aux_table_corner"/>
+            <child link="${prefix}aux_table_corner_top_left"/>
+            <origin xyz="${aux_table_side_x_m} ${aux_table_side_y_m} ${aux_table_side_z_m}" rpy="0.0 0.0 1.570796"/>
+        </joint>
+
+        <link name="${prefix}aux_table">
+            <collision>
+                <geometry>
+                    <box size="${aux_table_side_x_m*extra_thickness_collision_coefficient} 
+                               ${aux_table_side_y_m*extra_thickness_collision_coefficient} 
+                               ${aux_table_side_z_m*extra_thickness_collision_coefficient}" />
+                </geometry>
+            </collision>
+            <visual>
+                <geometry>
+                    <box size="${aux_table_side_x_m} ${aux_table_side_y_m} ${aux_table_side_z_m}" />
+                </geometry>
+                <material name="grey">
+                    <color rgba="0.5 0.5 0.5 1.0"/>
+                </material>
+            </visual>
+        </link>
+
+        <joint name="${prefix}aux_table_corner_to_table" type="fixed">
+            <parent link="${prefix}aux_table_corner"/>
+            <child link="${prefix}aux_table"/>
+            <origin xyz="${aux_table_side_x_m/2} ${aux_table_side_y_m/2} ${aux_table_side_z_m/2}" rpy="0.00 0.00 0.00" />
+        </joint>
+
+        <link name="${prefix}aux_table_profile_origin"/>
+
+        <joint name="${prefix}aux_table_corner_to_profile_origin" type="fixed">
+            <parent link="${prefix}aux_table_corner"/>
+            <child link="${prefix}aux_table_profile_origin"/>
+            <origin xyz="-0.0225 0.275 0.63" rpy="0.0 0.0 0.0"/>
+        </joint>
+
+        <xacro:include filename="$(find setup_description)/urdf/gizakitu_support_macro.urdf.xacro" />
+        <xacro:include filename="$(find setup_description)/urdf/gizakitu_cube_macro.urdf.xacro" />
+        <!-- <xacro:gizakitu_support parent='aruco_25_link' include_tubes='true' prefix='place_' use_vision='true'>
+            <origin xyz="0.065 0.025 0.037" rpy="1.571 0.0 -3.14159265" />
+        </xacro:gizakitu_support> -->
+        <xacro:gizakitu_support parent='aux_table' include_tubes='true' prefix='place_' use_vision='false'>
+            <origin xyz="-0.330 0.270 0.315" rpy="0.0 0.0 0.0" />
+        </xacro:gizakitu_support>
+        <xacro:gizakitu_support parent='aux_table' include_tubes='true' prefix='pick_' use_vision='true'>
+            <origin xyz="0.3875 -0.1650 0.390" rpy="0.000204 0.0 -1.570796" />
+        </xacro:gizakitu_support>
+
+
+        <!-- GAZEBO COLOR -->
+        <xacro:macro name="apply_gazebo_material" params="link_name red green blue intensity:=1">
+            <gazebo reference="${link_name}">
+                <visual>
+                    <material>
+                        <ambient>${red} ${green} ${blue} ${intensity}</ambient>
+                        <diffuse>${red} ${green} ${blue} ${intensity}</diffuse>
+                        <specular>0.1 0.1 0.1 1</specular>
+                        <emissive>0 0 0 1</emissive>
+                    </material>
+                </visual>
+            </gazebo>
+        </xacro:macro>
+
+        <xacro:apply_gazebo_material link_name="${prefix}stand" red="0.5" green="0.5" blue="0.5" intensity="1.0" />
+
+    </xacro:macro>
+</robot>
